@@ -1,17 +1,28 @@
 "use client";
+import { createBooking } from "@/lib/actions/booking.action";
 import { useState } from "react";
+import posthog from "posthog-js";
 
+interface BookEventProps {
+  eventId: string;
+  slug: string;
+}
 
-const BookEvent = () => {
+const BookEvent = ({ eventId, slug }: BookEventProps) => {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setTimeout(() => {
-        setSubmitted(true)
-    }, 1000);
-  }
+    const { success } = await createBooking({ eventId, slug, email });
+    if (success) {
+      setSubmitted(true);
+      posthog.capture('event_booked', { eventId, slug, email })
+    } else {
+      console.error("Booking creation failed");
+      posthog.captureException("Booking creation failed")
+    }
+  };
   return (
     <div id="book-event">
       {submitted ? (
@@ -29,7 +40,9 @@ const BookEvent = () => {
             />
           </div>
 
-          <button type="submit" className="button-submit">Submit</button>
+          <button type="submit" className="button-submit">
+            Submit
+          </button>
         </form>
       )}
     </div>
